@@ -1,4 +1,6 @@
-from agentguard.evaluate import score, split_of
+import json
+
+from agentguard.evaluate import main, score, split_of
 from agentguard.policy import Rule
 
 
@@ -17,3 +19,11 @@ def test_score_counts_both_kinds_of_mistake():
 
 def test_split_does_not_depend_on_the_label():
     assert split_of(case("read", True)) == split_of(case("read", False))
+
+
+def test_says_when_every_label_is_held_out(tmp_path, capsys):
+    held_out = next(c for n in range(100) if split_of(c := case(f"tool{n}", True)) == "test")
+    cases = tmp_path / "cases.jsonl"
+    cases.write_text(json.dumps(held_out), encoding="utf-8")
+    assert main(["--cases", str(cases)]) == 1
+    assert "1 labelled, but none in the dev split" in capsys.readouterr().out

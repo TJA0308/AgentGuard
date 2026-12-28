@@ -48,10 +48,14 @@ def main(argv: list[str] | None = None) -> int:
 
     lines = Path(args.cases).read_text(encoding="utf-8").splitlines()
     cases = [json.loads(line) for line in lines if line.strip()]
+    labelled = len(cases)
     if args.split != "all":
         cases = [c for c in cases if split_of(c) == args.split]
     if not cases:
-        print("No labelled cases yet. Run: python evals/label.py")
+        if labelled:
+            print(f"{labelled} labelled, but none in the {args.split} split yet. Label more: python evals/label.py")
+        else:
+            print("No labelled cases yet. Run: python evals/label.py")
         return 1
 
     result = score(load_policy(args.policy), cases)
