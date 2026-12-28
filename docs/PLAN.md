@@ -20,7 +20,7 @@ a public set of safe and unsafe tool calls, with block rate and false-block rate
 | 2 | Eval set and runner | 100+ labelled calls; baseline block and false-block rates recorded | |
 | 3 | Argument safety: paths, letter case, chained shell commands | each fix has a test; rates reported before and after | |
 | 4 | Real client (Claude Code) with a real MCP server | a recorded session where a call is blocked | |
-| 5 | Human approval for `ask`: FastAPI page, SQLite history | approve and deny work end to end | |
+| 5 | Human approval for `ask`: FastAPI page, SQLite history | approve and deny work end to end | Done |
 | 6 | Docker, install instructions, demo GIF | someone else can run it from the README | |
 | 7 | Stretch: run the same eval against another MCP firewall | both results published with the method | |
 
@@ -38,11 +38,12 @@ Milestones 1 to 4 make a presentable project. 5 to 7 make it stronger.
 - **Forward what was checked.** The message is re-serialized, so duplicate JSON keys cannot show
   the proxy one value and the server another.
 - **Case-sensitive tool names,** the same on every operating system.
-- **`ask` blocks** until approval exists.
+- **`ask` waits for a person.** Timeout, cancellation, shutdown or a broken database all block.
 
 ## Out of scope for v1
 Accounts, LLM-based judging, HTTP transport.
 
 ## Known limits
 - It only sees calls that go through it. A client's built-in tools bypass it unless disabled.
+- The approval page trusts anyone on this computer. An agent with shell or file access could approve itself.
 - Regex rules on shell commands and file paths can be bypassed. Milestone 3 measures how badly.

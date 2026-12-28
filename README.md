@@ -19,6 +19,15 @@ and simple rules like the ones in `policy.yaml` can be bypassed. See [the plan](
 
 The read is forwarded to a pretend server; the delete is blocked. Both are recorded in `audit.jsonl`.
 
+## Human approval
+Rules with `effect: ask` wait for a click. No answer within the timeout means blocked.
+
+    python -m agentguard.web      # terminal 1: page on http://127.0.0.1:8790
+    python demo/ask.py            # terminal 2: a call that needs approval
+
+**Limits:** an agent that can reach this computer's network or write to `approvals.db` could approve itself,
+so do not allow it those. If a client gives up without cancelling, a late approval still runs the call.
+
 ## Measure it
     python evals/label.py             # label candidate calls yourself
     python -m agentguard.evaluate     # block rate and false-block rate

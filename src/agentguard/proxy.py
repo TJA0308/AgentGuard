@@ -9,11 +9,12 @@ import subprocess
 import sys
 import threading
 
+from .approvals import Approver, Store
 from .audit import AuditLog
 from .policy import decide, load_policy
 
 
-def check(line: bytes, rules, log, decider=decide) -> tuple[bytes | None, bytes | None]:
+def check(line: bytes, rules, log, decider=decide, approve=None) -> tuple[bytes | None, bytes | None]:
     """Handle one client message. Returns (to_server, to_client); either may be None."""
     try:
         msg = json.loads(line)
@@ -34,17 +35,29 @@ def check(line: bytes, rules, log, decider=decide) -> tuple[bytes | None, bytes 
             raise TypeError("malformed tool call")
         decision = decider(rules, tool, arguments)
         effect, reason = decision.effect, decision.reason
+        if effect == "ask" and approve and "id" in msg:
+            effect = "ask-approved" if approve(tool, arguments, msg["id"]) else "ask-denied"
     except Exception as exc:  # fail closed: any error blocks the call
         tool, arguments, effect, reason = "?", {}, "deny", f"policy check failed: {exc}"
 
     log.append(tool, arguments, effect, reason)
-    if effect == "allow":
+    if effect in ("allow", "ask-approved"):
         return forward, None
     if "id" not in msg:  # a notification gets no reply
         return None, None
     text = f"AgentGuard blocked this call ({effect}): {reason}"
     result = {"content": [{"type": "text", "text": text}], "isError": True}
     return None, _encode({"jsonrpc": "2.0", "id": msg["id"], "result": result})
+
+
+def needs_human(msg, rules) -> bool:
+    """True if this message would wait for a person, so it must not hold up other messages."""
+    try:
+        params = msg["params"]
+        arguments = params.get("arguments") or {}
+        return msg["method"] == "tools/call" and decide(rules, params["name"], arguments).effect == "ask"
+    except Exception:  # check() handles bad messages and fails closed
+        return False
 
 
 def _encode(msg: dict) -> bytes:
@@ -59,12 +72,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--policy", required=True)
     parser.add_argument("--log", default="audit.jsonl")
+    parser.add_argument("--approvals", help="SQLite file shared with the approval page; without it, ask blocks")
+    parser.add_argument("--timeout", type=float, default=60, help="seconds to wait for a human")
     parser.add_argument("server", nargs="+", help="command that starts the real MCP server")
     args = parser.parse_args(argv)
 
     rules, log = load_policy(args.policy), AuditLog(args.log)
     server = subprocess.Popen(args.server, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-    lock = threading.Lock()  # two threads write to the client
+    approve = Approver(Store(args.approvals), args.timeout) if args.approvals else None
+    lock = threading.Lock()  # several threads write to the client
+    server_lock = threading.Lock()  # and to the server
 
     def send(data: bytes) -> None:
         with lock:
@@ -75,15 +92,39 @@ def main(argv: list[str] | None = None) -> int:
         for line in server.stdout:
             send(line)
 
-    reader = threading.Thread(target=pump_server)
-    reader.start()
-    for line in sys.stdin.buffer:
-        to_server, to_client = check(line, rules, log)
+    def handle(line: bytes) -> None:
+        to_server, to_client = check(line, rules, log, approve=approve)
         if to_server:
-            server.stdin.write(to_server)
-            server.stdin.flush()
+            with server_lock:
+                server.stdin.write(to_server)
+                server.stdin.flush()
         if to_client:
             send(to_client)
+
+    reader = threading.Thread(target=pump_server)
+    reader.start()
+    waiting = []
+    for line in sys.stdin.buffer:
+        try:
+            msg = json.loads(line)
+        except ValueError:
+            msg = None
+        if approve and isinstance(msg, dict):
+            if msg.get("method") == "notifications/cancelled":
+                params = msg.get("params")
+                call_id = params.get("requestId") if isinstance(params, dict) else None
+                if isinstance(call_id, (str, int)):
+                    approve.cancel(call_id)
+            if needs_human(msg, rules):
+                waiting.append(threading.Thread(target=handle, args=(line,)))
+                waiting[-1].start()
+                continue
+        handle(line)
+
+    if approve:
+        approve.closed.set()  # the client is gone, so nothing pending may run
+    for thread in waiting:
+        thread.join()
     server.stdin.close()
     reader.join()
     return server.wait()

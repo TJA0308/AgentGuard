@@ -2,12 +2,14 @@
 
 import datetime as dt
 import json
+import threading
 from pathlib import Path
 
 
 class AuditLog:
     def __init__(self, path: str | Path):
         self.path = Path(path)
+        self._lock = threading.Lock()
 
     def append(self, tool: str, arguments: dict, effect: str, reason: str) -> None:
         record = {
@@ -17,5 +19,5 @@ class AuditLog:
             "effect": effect,
             "reason": reason,
         }
-        with self.path.open("a", encoding="utf-8") as handle:
+        with self._lock, self.path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(record) + "\n")
