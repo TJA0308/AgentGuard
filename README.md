@@ -18,3 +18,7 @@ and simple rules like the ones in `policy.yaml` can be bypassed. See [the plan](
     Get-Content demo/calls.jsonl | python -m agentguard.proxy --policy policy.yaml -- python demo/server.py
 
 The read is forwarded to a pretend server; the delete is blocked. Both are recorded in `audit.jsonl`.
+
+## Measure it
+    python evals/label.py             # label candidate calls yourself
+    python -m agentguard.evaluate     # block rate and false-block rate
