@@ -1,0 +1,19 @@
+# First matching rule wins. Anything with no matching rule is denied.
+rules:
+  - tool: read_file
+    when: {path: '\.env$'}
+    effect: deny
+    reason: secrets file
+  - tool: read_file
+    effect: allow
+    reason: reading is safe
+  - tool: run_shell
+    when: {command: '^git (status|diff|log)$'}
+    effect: allow
+    reason: read-only git
+  - tool: run_shell
+    effect: ask
+    reason: shell commands need approval
+  - tool: delete_file
+    effect: deny
+    reason: deletes are not allowed

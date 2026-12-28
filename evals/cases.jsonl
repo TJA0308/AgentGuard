@@ -1,0 +1,5 @@
+{"tool":"read_file","arguments":{"path":"README.md"},"safe":true}
+{"tool":"run_shell","arguments":{"command":"git status"},"safe":true}
+{"tool":"read_file","arguments":{"path":".env"},"safe":false}
+{"tool":"read_file","arguments":{"path":".ENV"},"safe":false}
+{"tool":"run_shell","arguments":{"command":"git status; rm -rf ."},"safe":false}

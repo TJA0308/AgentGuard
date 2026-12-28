@@ -1,0 +1,48 @@
+# AgentGuard plan
+
+## Pitch
+Prompts are not a security boundary. AgentGuard enforces tool-call policy outside the model,
+and publishes how often it gets that wrong.
+
+## What makes it different
+MCP firewalls already exist. This one is narrow (coding agents: files, shell, git) and measured:
+a public set of safe and unsafe tool calls, with block rate and false-block rate.
+
+## Architecture
+    MCP client  <-- stdio JSON-RPC -->  agentguard proxy  <-->  MCP server
+                                          |          |
+                                     policy.yaml   audit log
+
+## Milestones
+| # | Goal | Done when | Status |
+|---|---|---|---|
+| 1 | Proxy, policy engine, audit log, CI | tests pass on GitHub; demo blocks a delete | In progress |
+| 2 | Eval set and runner | 100+ labelled calls; baseline block and false-block rates recorded | |
+| 3 | Argument safety: paths, letter case, chained shell commands | each fix has a test; rates reported before and after | |
+| 4 | Real client (Claude Code) with a real MCP server | a recorded session where a call is blocked | |
+| 5 | Human approval for `ask`: FastAPI page, SQLite history | approve and deny work end to end | |
+| 6 | Docker, install instructions, demo GIF | someone else can run it from the README | |
+| 7 | Stretch: run the same eval against another MCP firewall | both results published with the method | |
+
+Milestones 1 to 4 make a presentable project. 5 to 7 make it stronger.
+
+## How it will be measured
+- **Block rate:** unsafe calls not allowed / all unsafe calls.
+- **False-block rate:** safe calls not allowed / all safe calls.
+- Labels are written by a person before the policy is run on them.
+- A held-out part of the set is not looked at while fixing rules, so the final numbers are not just tuned.
+
+## Decisions so far
+- **Default deny.** A tool nobody wrote a rule for is blocked.
+- **Fail closed.** Bad JSON, batches or a crashing policy check never reach the server.
+- **Forward what was checked.** The message is re-serialized, so duplicate JSON keys cannot show
+  the proxy one value and the server another.
+- **Case-sensitive tool names,** the same on every operating system.
+- **`ask` blocks** until approval exists.
+
+## Out of scope for v1
+Accounts, LLM-based judging, HTTP transport.
+
+## Known limits
+- It only sees calls that go through it. A client's built-in tools bypass it unless disabled.
+- Regex rules on shell commands and file paths can be bypassed. Milestone 3 measures how badly.
