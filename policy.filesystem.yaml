@@ -1,6 +1,46 @@
 # Rules for the official MCP filesystem server. First match wins; anything unmatched is denied.
 rules:
   # Keep these first: a list of paths must be denied if any one of them is a secret.
+  - tool: copy_file
+    when: {source: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
+    effect: deny
+    reason: secrets file
+  - tool: copy_file
+    when: {source: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
+    effect: deny
+    reason: secrets file
+  - tool: copy_file
+    when: {destination: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
+    effect: deny
+    reason: secrets file
+  - tool: copy_file
+    when: {destination: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
+    effect: deny
+    reason: secrets file
+  - tool: move_file
+    when: {source: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
+    effect: deny
+    reason: secrets file
+  - tool: move_file
+    when: {source: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
+    effect: deny
+    reason: secrets file
+  - tool: move_file
+    when: {destination: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
+    effect: deny
+    reason: secrets file
+  - tool: move_file
+    when: {destination: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
+    effect: deny
+    reason: secrets file
+  - tool: edit_file
+    when: {path: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
+    effect: deny
+    reason: secrets file
+  - tool: edit_file
+    when: {path: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
+    effect: deny
+    reason: secrets file
   - tool: "read_*"
     when: {path: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
     effect: deny

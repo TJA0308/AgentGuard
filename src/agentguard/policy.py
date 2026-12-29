@@ -34,13 +34,16 @@ def load_policy(path: str | Path) -> list[Rule]:
     return rules
 
 
+PATH_ARGUMENTS = ("path", "paths", "source", "destination")
+
+
 def _clean_path(value) -> str:
     """One spelling per file: forward slashes, no "a/../", no trailing dots or spaces (Windows drops them)."""
     return posixpath.normpath(str(value).replace("\\", "/")).rstrip(". ")
 
 
 def _matches(rule: Rule, name: str, pattern: str, value) -> bool:
-    if name not in ("path", "paths"):
+    if name not in PATH_ARGUMENTS:
         return re.search(pattern, str(value)) is not None
     values = value if isinstance(value, list) else [value]
     # Deny and ask fire if any path matches, ignoring letter case. Allow needs every path to match exactly.
