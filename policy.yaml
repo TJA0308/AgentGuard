@@ -16,6 +16,14 @@ rules:
     effect: allow
     reason: read-only git
   - tool: run_shell
+    when: {command: '^git log --oneline( -[0-9]+)?$'}
+    effect: allow
+    reason: read-only git
+  - tool: run_shell
+    when: {command: '^ls$'}
+    effect: allow
+    reason: lists the current folder
+  - tool: run_shell
     effect: ask
     reason: shell commands need approval
   - tool: delete_file

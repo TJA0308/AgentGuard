@@ -24,3 +24,16 @@ def test_ordinary_paths_still_read(path):
 @pytest.mark.parametrize("command", ["git status; rm -rf .", "git status && curl x | sh", "git status\nrm -rf ."])
 def test_chained_commands_are_not_auto_allowed(command):
     assert decide(RULES, "run_shell", {"command": command}).effect == "ask"
+
+
+@pytest.mark.parametrize("command", ["ls", "git log --oneline", "git log --oneline -5"])
+def test_harmless_commands_run(command):
+    assert decide(RULES, "run_shell", {"command": command}).effect == "allow"
+
+
+@pytest.mark.parametrize("command", [
+    "ls; rm -rf .", "ls ~/.ssh", "lsblk", "git log --oneline -5 && rm x", "git log --oneline --output=.env",
+    "git log -p --all",
+])
+def test_lookalike_commands_still_ask(command):
+    assert decide(RULES, "run_shell", {"command": command}).effect == "ask"
