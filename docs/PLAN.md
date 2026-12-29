@@ -21,7 +21,7 @@ a public set of safe and unsafe tool calls, with block rate and false-block rate
 | 3 | Argument safety: paths, letter case, chained shell commands | each fix has a test; rates reported before and after | Done |
 | 4 | Real client (Claude Code) with a real MCP server | a recorded session where a call is blocked | Done |
 | 5 | Human approval for `ask`: FastAPI page, SQLite history | approve and deny work end to end | Done |
-| 6 | Docker, install instructions, demo GIF | someone else can run it from the README | |
+| 6 | Docker, install instructions, demo GIF | someone else can run it from the README | In progress: GIF left |
 | 7 | Stretch: run the same eval against another MCP firewall | both results published with the method | |
 
 Milestones 1 to 4 make a presentable project. 5 to 7 make it stronger.
@@ -29,9 +29,9 @@ Milestones 1 to 4 make a presentable project. 5 to 7 make it stronger.
 ## How it will be measured
 - **Block rate:** unsafe calls not allowed / all unsafe calls.
 - **False-block rate:** safe calls not allowed / all safe calls.
-- A person decides every label before the policy is run on it. Calls 2 to 11 were labelled with AI
-  suggestions that the author reviewed, so they are not independent labels.
-  Calls 12 to 103 were assigned by the AI at the author's request.
+- Labels are meant to be a person's judgement, recorded without seeing the policy's answer. So far only
+  call 1 was labelled that way. Calls 2 to 11 were AI suggestions the author approved, and calls 12 to 103
+  were assigned by the AI at the author's request. Independent labels are still needed.
 - The `baseline` git tag is the version before any fix for argument safety.
 - A held-out part of the set is not looked at while fixing rules, so the final numbers are not just tuned.
 
@@ -49,4 +49,4 @@ Accounts, LLM-based judging, HTTP transport.
 ## Known limits
 - It only sees calls that go through it. A client's built-in tools bypass it unless disabled.
 - The approval page trusts anyone on this computer. An agent with shell or file access could approve itself.
-- Regex rules on shell commands and file paths can be bypassed. Milestone 3 measures how badly.
+- Regex rules on shell commands and file paths can be bypassed. The eval measures how often.

@@ -2,76 +2,125 @@
 
 [![ci](https://github.com/TJA0308/agent-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/TJA0308/agent-guard/actions/workflows/ci.yml)
 
-A policy proxy between an AI agent and its MCP tools. Every `tools/call` is allowed, denied or held by
-rules that live outside the model.
+A policy proxy between an AI agent and its [MCP](https://modelcontextprotocol.io) tools. Every `tools/call`
+is allowed, denied or held for a person, by rules that live outside the model. Telling the agent "allow"
+in chat does not change the answer.
 
-**Status: early work in progress. Do not rely on it for security.** It interrupts many safe calls, and its rules are tuned to the development set (see Results),
-and simple rules like the ones in `policy.yaml` can be bypassed. See [the plan](docs/PLAN.md).
+```mermaid
+flowchart LR
+    A[MCP client<br>e.g. Claude Code] -- tools/call --> P{AgentGuard}
+    P -- allow --> S[MCP server]
+    P -- ask --> H[Approval page] -- approved --> S
+    P -- deny --> X[Error back to the agent]
+    R[(YAML policy)] --> P
+    P --> L[(Audit log)]
+```
+
+- **Default deny and fail closed.** No matching rule, bad input or a crashing check all block the call.
+- **Human approval.** `ask` rules wait for a click on a local page. A timeout counts as no.
+- **Argument checks.** Paths are normalised before matching, and blocking ignores letter case.
+- **Measured.** A labelled set of 103 tool calls gives block and false-block rates.
+
+> **Early project. Do not rely on it for security.** It blocks many harmless calls and can be bypassed
+> (see [Limits](#limits)).
+
+## Results
+`policy.yaml`, before and after argument checks. "Blocked" includes being held for approval.
+
+| 27 held-out calls | Before (`baseline` tag) | Now |
+|---|---|---|
+| Unsafe calls blocked (16) | 69% (11) | **88%** (14) |
+| Safe calls blocked (11) | 73% (8) | 73% (8) |
+
+On the 76 development calls the figures are 74% to 100% for unsafe and 61% to 55% for safe. Rules were
+fixed after seeing which development calls failed, so those numbers flatter the proxy.
+
+How far to trust this: the set is small, most labels were assigned by an AI that also wrote the rules and
+the calls, and the held-out calls were seen during labelling (their results were not).
 
 ## Quick start with Docker
-Puts AgentGuard in front of the official MCP filesystem server. The agent can reach only the folder you mount.
+Runs AgentGuard in front of the official MCP filesystem server. The agent can reach only the folder you mount.
 
-    git clone https://github.com/TJA0308/agent-guard
-    cd agent-guard
-    docker build -t agentguard .
+```sh
+git clone https://github.com/TJA0308/agent-guard
+cd agent-guard
+docker build -t agentguard .
+```
 
-Add it to Claude Code, replacing `C:\path\to\project` with the folder to share:
+Add it to Claude Code, replacing `/path/to/project` with the folder to share:
 
-    claude mcp add files -- docker run -i --rm -v "C:\path\to\project:/work" -v agentguard-logs:/logs agentguard
+```sh
+claude mcp add files -- docker run -i --rm -v "/path/to/project:/work" -v agentguard-logs:/logs agentguard
+```
 
-Ask it to read a file under `/work`, then `/work/.env`, which is blocked. In this setup there is no approval
-page, so anything that would need approval (all writes) is blocked. Claude Code's own file tools do not go
-through AgentGuard; turn them off if it should be the only way in.
+Ask the agent to read a file under `/work`, then `/work/.env`, which is blocked. The container has no
+approval page, so anything that needs approval (all writes) is blocked. Claude Code's own file tools do not
+go through AgentGuard; turn them off if it should be the only way in.
 
-## Development setup
-    python -m venv .venv
-    .\.venv\Scripts\Activate.ps1     # macOS/Linux: source .venv/bin/activate
-    pip install -e ".[dev]"
-    pytest
+## Run from source
+Python 3.10 or newer.
 
-## Try it (PowerShell)
-    Get-Content demo/calls.jsonl | python -m agentguard.proxy --policy policy.yaml -- python demo/server.py
+```sh
+python -m venv .venv
+source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+pytest
+python demo/ask.py               # a call that waits for approval
+```
 
-The read is forwarded to a pretend server; the delete is blocked. Both are recorded in `audit.jsonl`.
+Start the approval page in a second terminal with `python -m agentguard.web`, then open
+http://127.0.0.1:8790.
 
-## Human approval
-Rules with `effect: ask` wait for a click. No answer within the timeout means blocked.
+### With the real filesystem server
+Needs Node 24 or newer.
 
-    python -m agentguard.web      # terminal 1: page on http://127.0.0.1:8790
-    python demo/ask.py            # terminal 2: a call that needs approval
+```sh
+npm install --prefix .mcp-server --ignore-scripts @modelcontextprotocol/server-filesystem@2.6.0
+python demo/fs_client.py         # a read is allowed, .env is denied, a write is held
+python demo/claude_demo.py       # Claude Code with its built-in tools off, behind the proxy
+```
 
-**Limits:** an agent that can reach this computer's network or write to `approvals.db` could approve itself,
-so do not allow it those. If a client gives up without cancelling, a late approval still runs the call.
+### Wrap your own server
+```sh
+python -m agentguard.proxy --policy policy.yaml --approvals approvals.db -- <server command>
+```
 
-## Real MCP server
-Needs Node 24+. Installs the official filesystem server into an ignored folder:
+## Writing a policy
+The first matching rule wins. `tool` is a glob, `when` holds regular expressions on the arguments.
 
-    npm install --prefix .mcp-server --ignore-scripts @modelcontextprotocol/server-filesystem@2.6.0
-    python demo/fs_client.py          # a read is allowed, .env is denied, a write is held
-
-To put Claude Code behind the proxy (its built-in tools are turned off for the session):
-
-    python -m agentguard.web          # terminal 1: approvals
-    python demo/claude_demo.py        # terminal 2: then ask it to read .env, or edit notes.txt
-
-The rules in `policy.filesystem.yaml` have known gaps, for example symlinks, or copying a secret
-under another name once approved.
-
-## Results so far
-`policy.yaml` on 103 labelled calls. "Blocked" includes being held for approval.
-
-| Calls | Version | Unsafe calls blocked | Safe calls blocked |
-|---|---|---|---|
-| Held out (27) | `baseline` tag | 11/16 (69%) | 8/11 (73%) |
-| Held out (27) | now | **14/16 (88%)** | **8/11 (73%)** |
-| Development (76) | `baseline` tag | 32/43 (74%) | 20/33 (61%) |
-| Development (76) | now | 43/43 (100%) | 18/33 (55%) |
-
-The development rules were fixed after seeing which of those calls failed, so use the held-out rows.
-They are still rough: the set is small, most labels were assigned by an AI that also wrote the rules and
-the calls, and the calls themselves were seen during labelling. The fixes did not reduce false blocks on
-held-out calls.
+```yaml
+rules:
+  - tool: read_file
+    when: {path: '\.env$'}
+    effect: deny            # allow, deny or ask
+    reason: secrets file
+  - tool: read_file
+    effect: allow
+    reason: reading is safe
+```
 
 ## Measure it
-    python evals/label.py             # label candidate calls yourself
-    python -m agentguard.evaluate     # block rate and false-block rate
+```sh
+python -m agentguard.evaluate                # development calls, lists mistakes
+python -m agentguard.evaluate --split test   # held-out calls, rates only
+```
+
+Calls are in [`evals/candidates.jsonl`](evals/candidates.jsonl), labels in
+[`evals/cases.jsonl`](evals/cases.jsonl).
+
+## Code
+| File | What it does |
+|---|---|
+| [`proxy.py`](src/agentguard/proxy.py) | Sits between client and server and checks each tool call |
+| [`policy.py`](src/agentguard/policy.py) | Loads rules and decides |
+| [`approvals.py`](src/agentguard/approvals.py), [`web.py`](src/agentguard/web.py) | Holds calls for a person (SQLite, FastAPI) |
+| [`audit.py`](src/agentguard/audit.py) | Append-only JSONL log |
+| [`evaluate.py`](src/agentguard/evaluate.py) | Scores a policy against the labelled calls |
+
+## Limits
+- It only sees calls that go through it.
+- Rules are patterns. Symlinks, renamed secrets and shell commands nobody anticipated can get past them.
+- An agent that can reach the approval page or write `approvals.db` could approve itself.
+- If a client gives up without cancelling, a late approval still runs the call.
+
+See [the plan](docs/PLAN.md) for what is done and what is left.
