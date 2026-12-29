@@ -16,6 +16,10 @@ flowchart LR
     P --> L[(Audit log)]
 ```
 
+![A read is allowed, reading .env is blocked, a write is held](docs/demo.svg)
+
+*Real output from `demo/fs_client.py` against the official filesystem server, animated.*
+
 - **Default deny and fail closed.** No matching rule, bad input or a crashing check all block the call.
 - **Human approval.** `ask` rules wait for a click on a local page. A timeout counts as no.
 - **Argument checks.** Paths are normalised before matching, and blocking ignores letter case.
@@ -65,11 +69,10 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 pytest
-python demo/ask.py               # a call that waits for approval
 ```
 
-Start the approval page in a second terminal with `python -m agentguard.web`, then open
-http://127.0.0.1:8790.
+To try human approval, start the page with `python -m agentguard.web` and open http://127.0.0.1:8790.
+Then, in a second terminal with the same environment activated, run `python demo/ask.py`.
 
 ### With the real filesystem server
 Needs Node 24 or newer.

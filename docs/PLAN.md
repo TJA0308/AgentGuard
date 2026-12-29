@@ -21,7 +21,7 @@ a public set of safe and unsafe tool calls, with block rate and false-block rate
 | 3 | Argument safety: paths, letter case, chained shell commands | each fix has a test; rates reported before and after | Done |
 | 4 | Real client (Claude Code) with a real MCP server | a recorded session where a call is blocked | Done |
 | 5 | Human approval for `ask`: FastAPI page, SQLite history | approve and deny work end to end | Done |
-| 6 | Docker, install instructions, demo GIF | someone else can run it from the README | In progress: GIF left |
+| 6 | Docker, install instructions, demo GIF | someone else can run it from the README | Done (animated demo) |
 | 7 | Stretch: run the same eval against another MCP firewall | both results published with the method | |
 
 Milestones 1 to 4 make a presentable project. 5 to 7 make it stronger.
