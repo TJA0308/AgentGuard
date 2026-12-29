@@ -21,8 +21,10 @@ flowchart LR
 *Real output from `demo/fs_client.py` against the official filesystem server, animated.*
 
 - **Default deny and fail closed.** No matching rule, bad input or a crashing check all block the call.
+  Other requests that could return content, such as `resources/read` and `prompts/get`, are refused.
 - **Human approval.** `ask` rules wait for a click on a local page. A timeout counts as no.
-- **Argument checks.** Paths are normalised before matching, and blocking ignores letter case.
+- **Argument checks.** Paths are normalised before matching, and blocking ignores letter case. An allow rule
+  covers only the arguments it names.
 - **Measured.** A labelled set of 103 tool calls gives block and false-block rates.
 
 > **Early project. Do not rely on it for security.** It blocks many harmless calls and can be bypassed
@@ -38,6 +40,10 @@ flowchart LR
 
 On the 76 development calls the figures are 74% to 100% for unsafe and 61% to 55% for safe. Rules were
 fixed after seeing which development calls failed, so those numbers flatter the proxy.
+
+A later review found bypasses. With those fixed, the rules block 15 of 16 unsafe held-out calls (94%), but the
+review had access to the calls, so the table keeps the figure measured before it. These rates are for
+`policy.yaml`. The Docker image and the Claude demo use `policy.filesystem.yaml`, which the eval does not score yet.
 
 How far to trust this: the set is small, most labels were assigned by an AI that also wrote the rules and
 the calls, and the held-out calls were seen during labelling (their results were not).
@@ -89,7 +95,9 @@ python -m agentguard.proxy --policy policy.yaml --approvals approvals.db -- <ser
 ```
 
 ## Writing a policy
-The first matching rule wins. `tool` is a glob, `when` holds regular expressions on the arguments.
+Deny rules are checked first, then the first matching rule wins. `tool` is a glob and `when` holds regular
+expressions on the arguments. An allow rule matches only if every argument in the call is listed in `when` or
+`also`.
 
 ```yaml
 rules:
@@ -98,6 +106,8 @@ rules:
     effect: deny            # allow, deny or ask
     reason: secrets file
   - tool: read_file
+    when: {path: ''}        # any path, but there must be one
+    also: [head]            # accepted without a check
     effect: allow
     reason: reading is safe
 ```
@@ -121,8 +131,9 @@ Calls are in [`evals/candidates.jsonl`](evals/candidates.jsonl), labels in
 | [`evaluate.py`](src/agentguard/evaluate.py) | Scores a policy against the labelled calls |
 
 ## Limits
-- It only sees calls that go through it.
+- It only sees calls that go through it. An agent's built-in shell and file tools are not covered.
 - Rules are patterns. Symlinks, renamed secrets and shell commands nobody anticipated can get past them.
+- Moving a folder that holds a secret, or writing over a secret, is held for approval rather than denied.
 - An agent that can reach the approval page or write `approvals.db` could approve itself.
 - If a client gives up without cancelling, a late approval still runs the call.
 

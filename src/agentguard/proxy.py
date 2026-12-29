@@ -1,6 +1,7 @@
 """stdio proxy: python -m agentguard.proxy --policy policy.yaml -- <server command>
 
-MCP over stdio is one JSON-RPC message per line. Only tools/call is checked.
+MCP over stdio is one JSON-RPC message per line. tools/call is checked against the policy. Other requests
+are refused unless the protocol needs them.
 """
 
 import argparse
@@ -13,6 +14,21 @@ import threading
 from .approvals import Approver, Store
 from .audit import AuditLog
 from .policy import decide, load_policy
+
+# Requests that pass without a rule. None of them returns file or prompt contents, or runs a tool.
+PROTOCOL_METHODS = {"initialize", "ping", "tools/list", "resources/list", "resources/templates/list",
+                    "prompts/list", "logging/setLevel"}
+
+
+def is_protocol(msg: dict) -> bool:
+    if "method" not in msg:  # the client answering a request from the server
+        return "id" in msg and ("result" in msg or "error" in msg)
+    method = msg["method"]
+    if not isinstance(method, str):
+        return False
+    if method.startswith("notifications/"):
+        return "id" not in msg
+    return method in PROTOCOL_METHODS
 
 
 def check(line: bytes, rules, log, decider=decide, approve=None) -> tuple[bytes | None, bytes | None]:
@@ -27,7 +43,12 @@ def check(line: bytes, rules, log, decider=decide, approve=None) -> tuple[bytes 
     # Forward our own serialization, so the server sees exactly what was checked.
     forward = (json.dumps(msg) + "\n").encode()
     if msg.get("method") != "tools/call":
-        return forward, None
+        if is_protocol(msg):
+            return forward, None
+        log.append(str(msg.get("method")), {}, "deny", "only tool calls and protocol messages pass")
+        if "id" not in msg:
+            return None, None
+        return None, _error(msg["id"], -32601, "AgentGuard: this kind of request is not allowed")
 
     try:
         params = msg["params"]

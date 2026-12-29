@@ -1,22 +1,19 @@
-# First matching rule wins. Anything with no matching rule is denied.
+# Deny rules are checked first. Then the first matching rule wins. Anything unmatched is denied.
 rules:
   - tool: read_file
-    when: {path: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
+    when: {path: '(\.env(\.(?!example$)[^/]*)?$)|(^|/)(\.ssh|\.aws)(/|$)|(^|/)(\.git/config|\.npmrc|\.netrc|\.pypirc|\.git-credentials|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$|~[0-9]|(?<!^[a-z]):'}
     effect: deny
-    reason: secrets file
-  - tool: read_file
-    when: {path: '\.(csv|sql|sqlite|db)$'}
-    effect: ask
-    reason: may hold personal data
-  - tool: read_file
-    when: {path: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
-    effect: deny
-    reason: secrets file
+    reason: secrets file or disguised name
   - tool: read_file
     when: {path: '^(/|~|[a-z]:|\.\.(/|$))'}
     effect: deny
     reason: outside the project
   - tool: read_file
+    when: {path: '\.(csv|sql|sqlite|db)$'}
+    effect: ask
+    reason: may hold personal data
+  - tool: read_file
+    when: {path: ''}
     effect: allow
     reason: reading is safe
   - tool: run_shell

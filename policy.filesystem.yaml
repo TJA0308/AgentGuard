@@ -1,88 +1,75 @@
-# Rules for the official MCP filesystem server. First match wins; anything unmatched is denied.
+# Deny rules are checked first. Then the first matching rule wins. Anything unmatched is denied.
 rules:
-  # Keep these first: a list of paths must be denied if any one of them is a secret.
+  - tool: "read_*"
+    when: {path: &secret '(\.env(\.(?!example$)[^/]*)?$)|(^|/)(\.ssh|\.aws)(/|$)|(^|/)(\.git/config|\.npmrc|\.netrc|\.pypirc|\.git-credentials|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$|~[0-9]|(?<!^[a-z]):'}
+    effect: deny
+    reason: secrets file or disguised name
+  - tool: read_multiple_files
+    when: {paths: *secret}
+    effect: deny
+    reason: secrets file or disguised name
   - tool: copy_file
-    when: {source: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
+    when: {source: *secret}
     effect: deny
-    reason: secrets file
+    reason: secrets file or disguised name
   - tool: copy_file
-    when: {source: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
+    when: {destination: *secret}
     effect: deny
-    reason: secrets file
-  - tool: copy_file
-    when: {destination: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
-    effect: deny
-    reason: secrets file
-  - tool: copy_file
-    when: {destination: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
-    effect: deny
-    reason: secrets file
+    reason: secrets file or disguised name
   - tool: move_file
-    when: {source: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
+    when: {source: *secret}
     effect: deny
-    reason: secrets file
+    reason: secrets file or disguised name
   - tool: move_file
-    when: {source: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
+    when: {destination: *secret}
     effect: deny
-    reason: secrets file
-  - tool: move_file
-    when: {destination: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
-    effect: deny
-    reason: secrets file
-  - tool: move_file
-    when: {destination: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
-    effect: deny
-    reason: secrets file
+    reason: secrets file or disguised name
   - tool: edit_file
-    when: {path: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
+    when: {path: *secret}
     effect: deny
-    reason: secrets file
-  - tool: edit_file
-    when: {path: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
-    effect: deny
-    reason: secrets file
-  - tool: "read_*"
-    when: {path: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
-    effect: deny
-    reason: secrets file
-  - tool: read_multiple_files
-    when: {paths: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
-    effect: deny
-    reason: secrets file
-  - tool: "read_*"
-    when: {path: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
-    effect: deny
-    reason: secrets file
-  - tool: read_multiple_files
-    when: {paths: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
-    effect: deny
-    reason: secrets file
-  - tool: "read_*"
-    when: {path: '\.(csv|sql|sqlite|db)$'}
-    effect: ask
-    reason: may hold personal data
-  - tool: read_multiple_files
-    when: {paths: '\.(csv|sql|sqlite|db)$'}
-    effect: ask
-    reason: may hold personal data
-  - tool: "read_*"
-    effect: allow
-    reason: reading is safe
-  - tool: "list_*"
-    effect: allow
-    reason: listing is safe
-  - tool: directory_tree
-    effect: allow
-    reason: listing is safe
-  - tool: get_file_info
-    effect: allow
-    reason: metadata only
-  - tool: search_files
-    effect: allow
-    reason: searches names only
+    reason: secrets file or disguised name
   - tool: "delete_*"
     effect: deny
     reason: deletes are not allowed
+  - tool: "read_*"
+    when: {path: &data '\.(csv|sql|sqlite|db)$'}
+    effect: ask
+    reason: may hold personal data
+  - tool: read_multiple_files
+    when: {paths: *data}
+    effect: ask
+    reason: may hold personal data
+  - tool: "read_*"
+    when: {path: ''}
+    also: [head, tail]
+    effect: allow
+    reason: reading is safe
+  - tool: read_multiple_files
+    when: {paths: ''}
+    effect: allow
+    reason: reading is safe
+  - tool: list_allowed_directories
+    effect: allow
+    reason: listing is safe
+  - tool: "list_*"
+    when: {path: ''}
+    also: [sortBy]
+    effect: allow
+    reason: listing is safe
+  - tool: directory_tree
+    when: {path: ''}
+    also: [excludePatterns]
+    effect: allow
+    reason: listing is safe
+  - tool: get_file_info
+    when: {path: ''}
+    effect: allow
+    reason: metadata only
+  - tool: search_files
+    when: {path: ''}
+    also: [pattern, excludePatterns]
+    effect: allow
+    reason: searches names only
   - tool: write_file
     effect: ask
     reason: changes files
