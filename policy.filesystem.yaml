@@ -1,0 +1,46 @@
+# Rules for the official MCP filesystem server. First match wins; anything unmatched is denied.
+rules:
+  - tool: "read_*"
+    when: {path: '\.env$'}
+    effect: deny
+    reason: secrets file
+  - tool: read_multiple_files
+    when: {paths: '\.env\b'}
+    effect: deny
+    reason: secrets file
+  - tool: "read_*"
+    effect: allow
+    reason: reading is safe
+  - tool: "list_*"
+    effect: allow
+    reason: listing is safe
+  - tool: directory_tree
+    effect: allow
+    reason: listing is safe
+  - tool: get_file_info
+    effect: allow
+    reason: metadata only
+  - tool: search_files
+    effect: allow
+    reason: searches names only
+  - tool: "delete_*"
+    effect: deny
+    reason: deletes are not allowed
+  - tool: write_file
+    effect: ask
+    reason: changes files
+  - tool: append_file
+    effect: ask
+    reason: changes files
+  - tool: edit_file
+    effect: ask
+    reason: changes files
+  - tool: create_directory
+    effect: ask
+    reason: changes files
+  - tool: move_file
+    effect: ask
+    reason: changes files
+  - tool: copy_file
+    effect: ask
+    reason: changes files

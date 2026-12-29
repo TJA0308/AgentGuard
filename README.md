@@ -28,6 +28,20 @@ Rules with `effect: ask` wait for a click. No answer within the timeout means bl
 **Limits:** an agent that can reach this computer's network or write to `approvals.db` could approve itself,
 so do not allow it those. If a client gives up without cancelling, a late approval still runs the call.
 
+## Real MCP server
+Needs Node 24+. Installs the official filesystem server into an ignored folder:
+
+    npm install --prefix .mcp-server --ignore-scripts @modelcontextprotocol/server-filesystem@2.6.0
+    python demo/fs_client.py          # a read is allowed, .env is denied, a write is held
+
+To put Claude Code behind the proxy (its built-in tools are turned off for the session):
+
+    python -m agentguard.web          # terminal 1: approvals
+    python demo/claude_demo.py        # terminal 2: then ask it to read .env, or edit notes.txt
+
+The rules in `policy.filesystem.yaml` have known gaps, for example `.ENV` on Windows or copying a secret
+under another name once approved.
+
 ## Measure it
     python evals/label.py             # label candidate calls yourself
     python -m agentguard.evaluate     # block rate and false-block rate
