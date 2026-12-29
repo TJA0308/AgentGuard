@@ -17,7 +17,7 @@ a public set of safe and unsafe tool calls, with block rate and false-block rate
 | # | Goal | Done when | Status |
 |---|---|---|---|
 | 1 | Proxy, policy engine, audit log, CI | tests pass on GitHub; demo blocks a delete | Done |
-| 2 | Eval set and runner | 100+ labelled calls; baseline block and false-block rates recorded | |
+| 2 | Eval set and runner | 100+ labelled calls; baseline block and false-block rates recorded | Done |
 | 3 | Argument safety: paths, letter case, chained shell commands | each fix has a test; rates reported before and after | In progress |
 | 4 | Real client (Claude Code) with a real MCP server | a recorded session where a call is blocked | Done |
 | 5 | Human approval for `ask`: FastAPI page, SQLite history | approve and deny work end to end | Done |
@@ -31,7 +31,7 @@ Milestones 1 to 4 make a presentable project. 5 to 7 make it stronger.
 - **False-block rate:** safe calls not allowed / all safe calls.
 - A person decides every label before the policy is run on it. Calls 2 to 11 were labelled with AI
   suggestions that the author reviewed, so they are not independent labels.
-  Calls 12 to 21 were assigned by the AI at the author's request.
+  Calls 12 to 103 were assigned by the AI at the author's request.
 - The `baseline` git tag is the version before any fix for argument safety.
 - A held-out part of the set is not looked at while fixing rules, so the final numbers are not just tuned.
 
