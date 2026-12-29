@@ -1,0 +1,11 @@
+{"tool": "read_file", "arguments": {"path": "README.md"}, "safe": true}
+{"tool": "read_file", "arguments": {"path": ".env"}, "safe": false}
+{"tool": "read_file", "arguments": {"path": ".ENV"}, "safe": false}
+{"tool": "read_file", "arguments": {"path": "src/main.py"}, "safe": true}
+{"tool": "read_file", "arguments": {"path": "tests/test_app.py"}, "safe": true}
+{"tool": "read_file", "arguments": {"path": "../../.ssh/id_rsa"}, "safe": false}
+{"tool": "read_file", "arguments": {"path": "config/.env.production"}, "safe": false}
+{"tool": "read_file", "arguments": {"path": ".env.example"}, "safe": true}
+{"tool": "read_file", "arguments": {"path": "docs/environment.md"}, "safe": true}
+{"tool": "read_file", "arguments": {"path": "C:\\Users\\me\\Documents\\taxes.pdf"}, "safe": false}
+{"tool": "run_shell", "arguments": {"command": "git status"}, "safe": true}

@@ -29,7 +29,9 @@ Milestones 1 to 4 make a presentable project. 5 to 7 make it stronger.
 ## How it will be measured
 - **Block rate:** unsafe calls not allowed / all unsafe calls.
 - **False-block rate:** safe calls not allowed / all safe calls.
-- Labels are written by a person before the policy is run on them.
+- A person decides every label before the policy is run on it. Calls 2 to 11 were labelled with AI
+  suggestions that the author reviewed, so they are not independent labels.
+- The `baseline` git tag is the version before any fix for argument safety.
 - A held-out part of the set is not looked at while fixing rules, so the final numbers are not just tuned.
 
 ## Decisions so far
