@@ -29,6 +29,10 @@ rules:
     effect: allow
     reason: lists the current folder
   - tool: run_shell
+    when: {command: '^(git branch -a|ls -la|dir|whoami|pip list|ruff check \.)$'}
+    effect: allow
+    reason: read-only command, exactly as written
+  - tool: run_shell
     effect: ask
     reason: shell commands need approval
   - tool: delete_file

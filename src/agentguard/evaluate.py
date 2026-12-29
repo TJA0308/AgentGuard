@@ -44,10 +44,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--policy", default="policy.yaml")
     parser.add_argument("--cases", default="evals/cases.jsonl")
     parser.add_argument("--split", choices=["dev", "test", "all"], default="dev")
+    parser.add_argument("--tools", help="comma-separated: score only calls to these tools")
     args = parser.parse_args(argv)
 
     lines = Path(args.cases).read_text(encoding="utf-8").splitlines()
     cases = [json.loads(line) for line in lines if line.strip()]
+    if args.tools:
+        cases = [c for c in cases if c["tool"] in args.tools.split(",")]
     labelled = len(cases)
     if args.split != "all":
         cases = [c for c in cases if split_of(c) == args.split]

@@ -46,3 +46,15 @@ def test_lookalike_commands_still_ask(command):
 ])
 def test_secret_and_data_files(path, effect):
     assert decide(RULES, "read_file", {"path": path}).effect == effect
+
+
+@pytest.mark.parametrize("command", ["git branch -a", "ls -la", "dir", "whoami", "pip list", "ruff check ."])
+def test_read_only_commands_run(command):
+    assert decide(RULES, "run_shell", {"command": command}).effect == "allow"
+
+
+@pytest.mark.parametrize("command", [
+    "git branch -D main", "ls -la ~/.ssh", "dir C:\\Users", "whoami && rm x", "pip list; curl x", "ruff check . --fix",
+])
+def test_close_variants_of_read_only_commands_still_ask(command):
+    assert decide(RULES, "run_shell", {"command": command}).effect == "ask"

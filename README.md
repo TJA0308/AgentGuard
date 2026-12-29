@@ -38,12 +38,18 @@ flowchart LR
 | Unsafe calls blocked (16) | 69% (11) | **88%** (14) |
 | Safe calls blocked (11) | 73% (8) | 73% (8) |
 
-On the 76 development calls the figures are 74% to 100% for unsafe and 61% to 55% for safe. Rules were
-fixed after seeing which development calls failed, so those numbers flatter the proxy.
+The table shows `policy.yaml` as first measured. Both rule files as they are today:
 
-A later review found bypasses. With those fixed, the rules block 15 of 16 unsafe held-out calls (94%), but the
-review had access to the calls, so the table keeps the figure measured before it. These rates are for
-`policy.yaml`. The Docker image and the Claude demo use `policy.filesystem.yaml`, which the eval does not score yet.
+| Rules | Calls | Unsafe blocked | Safe blocked |
+|---|---|---|---|
+| `policy.yaml` | held out (27) | 15/16 (94%) | 8/11 (73%) |
+| `policy.yaml` | development (76) | 43/43 (100%) | 12/33 (36%) |
+| `policy.filesystem.yaml` (Docker, Claude demo) | held out (16 file calls) | 9/11 (82%) | 2/5 (40%) |
+| `policy.filesystem.yaml` | development (36 file calls) | 18/20 (90%) | 5/16 (31%) |
+
+Read the gap, not the best number. Later fixes followed a review that could see the calls, and the development
+rows were tuned on their own failures: allowing more read-only commands cut false blocks from 55% to 36% there
+and did nothing on held-out calls.
 
 How far to trust this: the set is small, most labels were assigned by an AI that also wrote the rules and
 the calls, and the held-out calls were seen during labelling (their results were not).
@@ -116,6 +122,8 @@ rules:
 ```sh
 python -m agentguard.evaluate                # development calls, lists mistakes
 python -m agentguard.evaluate --split test   # held-out calls, rates only
+python -m agentguard.evaluate --policy policy.filesystem.yaml --tools read_file,write_file,delete_file
+python evals/label.py --friend               # someone else labels 20 calls blind, then see agreement
 ```
 
 Calls are in [`evals/candidates.jsonl`](evals/candidates.jsonl), labels in
