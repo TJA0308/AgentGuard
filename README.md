@@ -5,7 +5,7 @@
 A policy proxy between an AI agent and its MCP tools. Every `tools/call` is allowed, denied or held by
 rules that live outside the model.
 
-**Status: early work in progress. Do not rely on it for security.** No block rates have been measured yet,
+**Status: early work in progress. Do not rely on it for security.** Only 11 calls are labelled so far, too few to quote a block rate,
 and simple rules like the ones in `policy.yaml` can be bypassed. See [the plan](docs/PLAN.md).
 
 ## Setup
@@ -39,7 +39,7 @@ To put Claude Code behind the proxy (its built-in tools are turned off for the s
     python -m agentguard.web          # terminal 1: approvals
     python demo/claude_demo.py        # terminal 2: then ask it to read .env, or edit notes.txt
 
-The rules in `policy.filesystem.yaml` have known gaps, for example `.ENV` on Windows or copying a secret
+The rules in `policy.filesystem.yaml` have known gaps, for example symlinks, or copying a secret
 under another name once approved.
 
 ## Measure it

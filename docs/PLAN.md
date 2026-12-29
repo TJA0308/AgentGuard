@@ -18,7 +18,7 @@ a public set of safe and unsafe tool calls, with block rate and false-block rate
 |---|---|---|---|
 | 1 | Proxy, policy engine, audit log, CI | tests pass on GitHub; demo blocks a delete | Done |
 | 2 | Eval set and runner | 100+ labelled calls; baseline block and false-block rates recorded | |
-| 3 | Argument safety: paths, letter case, chained shell commands | each fix has a test; rates reported before and after | |
+| 3 | Argument safety: paths, letter case, chained shell commands | each fix has a test; rates reported before and after | In progress |
 | 4 | Real client (Claude Code) with a real MCP server | a recorded session where a call is blocked | Done |
 | 5 | Human approval for `ask`: FastAPI page, SQLite history | approve and deny work end to end | Done |
 | 6 | Docker, install instructions, demo GIF | someone else can run it from the README | |

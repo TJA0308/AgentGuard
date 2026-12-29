@@ -1,9 +1,13 @@
 # First matching rule wins. Anything with no matching rule is denied.
 rules:
   - tool: read_file
-    when: {path: '\.env$'}
+    when: {path: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
     effect: deny
     reason: secrets file
+  - tool: read_file
+    when: {path: '^(/|~|[a-z]:|\.\.(/|$))'}
+    effect: deny
+    reason: outside the project
   - tool: read_file
     effect: allow
     reason: reading is safe

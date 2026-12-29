@@ -1,5 +1,6 @@
 """Policy: rules loaded from YAML, and the function that applies them."""
 
+import posixpath
 import re
 from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
@@ -33,15 +34,26 @@ def load_policy(path: str | Path) -> list[Rule]:
     return rules
 
 
+def _clean_path(value) -> str:
+    """One spelling per file: forward slashes, no "a/../", no trailing dots or spaces (Windows drops them)."""
+    return posixpath.normpath(str(value).replace("\\", "/")).rstrip(". ")
+
+
+def _matches(rule: Rule, name: str, pattern: str, value) -> bool:
+    if name not in ("path", "paths"):
+        return re.search(pattern, str(value)) is not None
+    values = value if isinstance(value, list) else [value]
+    # Deny and ask fire if any path matches, ignoring letter case. Allow needs every path to match exactly.
+    flags = 0 if rule.effect == "allow" else re.IGNORECASE
+    found = [re.search(pattern, _clean_path(v), flags) is not None for v in values]
+    return bool(found) and (all(found) if rule.effect == "allow" else any(found))
+
+
 def decide(rules: list[Rule], tool: str, arguments: dict) -> Decision:
-    """Return the decision for one tool call: the first matching rule wins, otherwise deny."""
     for rule in rules:
         if not fnmatchcase(tool, rule.tool):
             continue
-        # every condition must hold; a missing argument means the rule does not apply
-        if all(
-            name in arguments and re.search(pattern, str(arguments[name]))
-            for name, pattern in rule.when.items()
-        ):
+        if all(name in arguments and _matches(rule, name, pattern, arguments[name])
+               for name, pattern in rule.when.items()):
             return Decision(rule.effect, rule.reason)
     return Decision("deny", "no rule matched")

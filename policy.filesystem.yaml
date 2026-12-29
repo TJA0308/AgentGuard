@@ -1,11 +1,11 @@
 # Rules for the official MCP filesystem server. First match wins; anything unmatched is denied.
 rules:
   - tool: "read_*"
-    when: {path: '\.env$'}
+    when: {path: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
     effect: deny
     reason: secrets file
   - tool: read_multiple_files
-    when: {paths: '\.env\b'}
+    when: {paths: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
     effect: deny
     reason: secrets file
   - tool: "read_*"
