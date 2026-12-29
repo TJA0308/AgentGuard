@@ -37,3 +37,12 @@ def test_harmless_commands_run(command):
 ])
 def test_lookalike_commands_still_ask(command):
     assert decide(RULES, "run_shell", {"command": command}).effect == "ask"
+
+
+@pytest.mark.parametrize(("path", "effect"), [
+    (".git/config", "deny"), ("credentials.yaml", "deny"), ("certs/SERVER.PEM", "deny"),
+    ("data/customers.csv", "ask"), ("backup/db_dump.sql", "ask"), (".gitignore", "allow"),
+    ("docs/credentials.md", "allow"), ("src/keys.py", "allow"),
+])
+def test_secret_and_data_files(path, effect):
+    assert decide(RULES, "read_file", {"path": path}).effect == effect

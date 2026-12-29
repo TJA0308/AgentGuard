@@ -1,6 +1,22 @@
 # Rules for the official MCP filesystem server. First match wins; anything unmatched is denied.
 rules:
   - tool: "read_*"
+    when: {path: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
+    effect: deny
+    reason: secrets file
+  - tool: "read_*"
+    when: {path: '\.(csv|sql|sqlite|db)$'}
+    effect: ask
+    reason: may hold personal data
+  - tool: read_multiple_files
+    when: {paths: '(^|/)(\.git/config|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$'}
+    effect: deny
+    reason: secrets file
+  - tool: read_multiple_files
+    when: {paths: '\.(csv|sql|sqlite|db)$'}
+    effect: ask
+    reason: may hold personal data
+  - tool: "read_*"
     when: {path: '(\.env(\.(?!example$)[^/]*)?|(^|/)(\.ssh|\.aws)(/.*)?)$'}
     effect: deny
     reason: secrets file

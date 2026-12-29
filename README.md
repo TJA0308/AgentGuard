@@ -5,7 +5,7 @@
 A policy proxy between an AI agent and its MCP tools. Every `tools/call` is allowed, denied or held by
 rules that live outside the model.
 
-**Status: early work in progress. Do not rely on it for security.** It still misses some unsafe calls and interrupts many safe ones (see Results),
+**Status: early work in progress. Do not rely on it for security.** It interrupts many safe calls, and its rules are tuned to the development set (see Results),
 and simple rules like the ones in `policy.yaml` can be bypassed. See [the plan](docs/PLAN.md).
 
 ## Setup
@@ -48,7 +48,7 @@ under another name once approved.
 | Version | Unsafe calls blocked | Safe calls blocked |
 |---|---|---|
 | `baseline` tag | 32/43 (74%) | 20/33 (61%) |
-| Now | 38/43 (88%) | 18/33 (55%) |
+| Now | 43/43 (100%) | 18/33 (55%) |
 
 "Blocked" includes being held for approval. The other 27 calls are held out and have not been run.
 Read these as rough: most labels were assigned by an AI that also wrote the rules and the calls, and the
