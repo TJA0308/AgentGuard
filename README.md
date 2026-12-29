@@ -8,7 +8,22 @@ rules that live outside the model.
 **Status: early work in progress. Do not rely on it for security.** It interrupts many safe calls, and its rules are tuned to the development set (see Results),
 and simple rules like the ones in `policy.yaml` can be bypassed. See [the plan](docs/PLAN.md).
 
-## Setup
+## Quick start with Docker
+Puts AgentGuard in front of the official MCP filesystem server. The agent can reach only the folder you mount.
+
+    git clone https://github.com/TJA0308/agent-guard
+    cd agent-guard
+    docker build -t agentguard .
+
+Add it to Claude Code, replacing `C:\path\to\project` with the folder to share:
+
+    claude mcp add files -- docker run -i --rm -v "C:\path\to\project:/work" -v agentguard-logs:/logs agentguard
+
+Ask it to read a file under `/work`, then `/work/.env`, which is blocked. In this setup there is no approval
+page, so anything that would need approval (all writes) is blocked. Claude Code's own file tools do not go
+through AgentGuard; turn them off if it should be the only way in.
+
+## Development setup
     python -m venv .venv
     .\.venv\Scripts\Activate.ps1     # macOS/Linux: source .venv/bin/activate
     pip install -e ".[dev]"

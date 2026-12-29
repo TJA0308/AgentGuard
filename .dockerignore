@@ -1,0 +1,6 @@
+*
+!pyproject.toml
+!src
+!policy.filesystem.yaml
+**/__pycache__
+**/*.egg-info

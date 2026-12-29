@@ -9,6 +9,9 @@ description = "A policy proxy between AI agents and their MCP tools, with a meas
 requires-python = ">=3.10"
 dependencies = ["pyyaml>=6"]
 
+[project.scripts]
+agentguard = "agentguard.proxy:main"
+
 [project.optional-dependencies]
 web = ["fastapi>=0.110", "uvicorn>=0.29", "python-multipart>=0.0.9"]
 dev = ["agentguard[web]", "httpx>=0.27", "pytest>=8", "ruff>=0.5"]
