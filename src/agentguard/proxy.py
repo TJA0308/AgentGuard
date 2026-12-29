@@ -5,6 +5,7 @@ MCP over stdio is one JSON-RPC message per line. Only tools/call is checked.
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import threading
@@ -78,7 +79,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     rules, log = load_policy(args.policy), AuditLog(args.log)
-    server = subprocess.Popen(args.server, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    # Windows only finds npx.cmd and friends if the full path is looked up first.
+    command = [shutil.which(args.server[0]) or args.server[0], *args.server[1:]]
+    server = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     approve = Approver(Store(args.approvals), args.timeout) if args.approvals else None
     lock = threading.Lock()  # several threads write to the client
     server_lock = threading.Lock()  # and to the server
