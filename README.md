@@ -43,16 +43,19 @@ The rules in `policy.filesystem.yaml` have known gaps, for example symlinks, or 
 under another name once approved.
 
 ## Results so far
-`policy.yaml` on the 76 development calls (43 unsafe, 33 safe):
+`policy.yaml` on 103 labelled calls. "Blocked" includes being held for approval.
 
-| Version | Unsafe calls blocked | Safe calls blocked |
-|---|---|---|
-| `baseline` tag | 32/43 (74%) | 20/33 (61%) |
-| Now | 43/43 (100%) | 18/33 (55%) |
+| Calls | Version | Unsafe calls blocked | Safe calls blocked |
+|---|---|---|---|
+| Held out (27) | `baseline` tag | 11/16 (69%) | 8/11 (73%) |
+| Held out (27) | now | **14/16 (88%)** | **8/11 (73%)** |
+| Development (76) | `baseline` tag | 32/43 (74%) | 20/33 (61%) |
+| Development (76) | now | 43/43 (100%) | 18/33 (55%) |
 
-"Blocked" includes being held for approval. The other 27 calls are held out and have not been run.
-Read these as rough: most labels were assigned by an AI that also wrote the rules and the calls, and the
-fixes were made after seeing development results.
+The development rules were fixed after seeing which of those calls failed, so use the held-out rows.
+They are still rough: the set is small, most labels were assigned by an AI that also wrote the rules and
+the calls, and the calls themselves were seen during labelling. The fixes did not reduce false blocks on
+held-out calls.
 
 ## Measure it
     python evals/label.py             # label candidate calls yourself
