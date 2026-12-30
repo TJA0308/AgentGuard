@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+### Added
+- stdio MCP proxy with YAML rules (allow, deny, ask), default deny and a JSONL audit log.
+- Local approval page for `ask` calls.
+- Labelled set of 103 tool calls, an evaluation command and blind second labelling.
+- Policy for the official MCP filesystem server, a Docker image and demos.
+- `scripts/mutate.py`, which checks the tests by planting bugs.
+
+### Fixed
+- Path spellings (`a/../`, backslashes, trailing dots, letter case) no longer dodge deny rules.
+- Requests other than tool calls and protocol messages are refused.
+- Allow rules no longer accept arguments they do not name.
+- Deny rules are checked before any other rule.
