@@ -12,8 +12,8 @@ keywords = ["mcp", "model-context-protocol", "ai-agents", "llm-security", "polic
 dependencies = ["pyyaml>=6"]
 
 [project.urls]
-Repository = "https://github.com/TJA0308/agent-guard"
-Issues = "https://github.com/TJA0308/agent-guard/issues"
+Repository = "https://github.com/TJA0308/AgentGuard"
+Issues = "https://github.com/TJA0308/AgentGuard/issues"
 
 [project.scripts]
 agentguard = "agentguard.proxy:main"

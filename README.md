@@ -1,6 +1,6 @@
 # AgentGuard
 
-[![ci](https://github.com/TJA0308/agent-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/TJA0308/agent-guard/actions/workflows/ci.yml)
+[![ci](https://github.com/TJA0308/AgentGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/TJA0308/AgentGuard/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -44,8 +44,8 @@ With Docker, AgentGuard runs in front of the official MCP filesystem server, and
 folder you mount.
 
 ```sh
-git clone https://github.com/TJA0308/agent-guard
-cd agent-guard
+git clone https://github.com/TJA0308/AgentGuard
+cd AgentGuard
 docker build -t agentguard .
 ```
 
