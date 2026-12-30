@@ -15,6 +15,8 @@ in chat does not change the answer.
 > **Early project. Do not rely on it for security.** It blocks many harmless calls and can be bypassed
 > (see [Limits](#limits)).
 
+**[Case study](docs/CASE-STUDY.md):** the bypasses a review found, and the bugs the tests missed.
+
 **Contents:** [How it works](#how-it-works) · [Quick start](#quick-start) · [Usage](#usage) ·
 [Writing a policy](#writing-a-policy) · [Results](#results) · [Development](#development) · [Limits](#limits)
 
@@ -80,7 +82,7 @@ agentguard --policy policy.yaml --approvals approvals.db -- <server command>
 | Option | Default | Meaning |
 |---|---|---|
 | `--policy` | required | YAML rules to enforce |
-| `--log` | `audit.jsonl` | Where decisions are logged. **Arguments are logged in full, including any secrets in them** |
+| `--log` | `audit.jsonl` | Where decisions are logged. Recognisable secrets are redacted; others are written as sent |
 | `--approvals` | none | SQLite file shared with the approval page. Without it, `ask` blocks |
 | `--timeout` | `60` | Seconds to wait for a person |
 
@@ -181,7 +183,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are made.
 | [`src/agentguard/proxy.py`](src/agentguard/proxy.py) | Sits between client and server and checks each tool call |
 | [`src/agentguard/policy.py`](src/agentguard/policy.py) | Loads rules and decides |
 | [`approvals.py`](src/agentguard/approvals.py), [`web.py`](src/agentguard/web.py) | Holds calls for a person (SQLite, FastAPI) |
-| [`src/agentguard/audit.py`](src/agentguard/audit.py) | Append-only JSONL log |
+| [`src/agentguard/audit.py`](src/agentguard/audit.py) | Append-only JSONL log, with recognisable secrets redacted |
 | [`src/agentguard/evaluate.py`](src/agentguard/evaluate.py) | Scores a policy against the labelled calls |
 | [`tests/`](tests), [`scripts/`](scripts) | Tests, and the planted-bug check on them |
 | [`demo/`](demo), [`evals/`](evals) | Runnable demos, and the labelled calls |
@@ -193,6 +195,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are made.
 - Moving a folder that holds a secret, or writing over a secret, is held for approval rather than denied.
 - An agent that can reach the approval page or write `approvals.db` could approve itself.
 - If a client gives up without cancelling, a late approval still runs the call.
+- Log redaction is pattern-based and will miss some secrets. The approval page and `approvals.db` show arguments
+  in full, so a person can see what they are approving.
 - Only the stdio transport is supported, not HTTP.
 
 See [the plan](docs/PLAN.md) for what is done and what is left.
