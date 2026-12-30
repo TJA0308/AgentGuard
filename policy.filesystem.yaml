@@ -1,7 +1,7 @@
 # Deny rules are checked first. Then the first matching rule wins. Anything unmatched is denied.
 rules:
   - tool: "read_*"
-    when: {path: &secret '(\.env(\.(?!example$)[^/]*)?$)|(^|/)(\.ssh|\.aws)(/|$)|(^|/)(\.git/config|\.npmrc|\.netrc|\.pypirc|\.git-credentials|\.kube/config|\.docker/config\.json|secrets?\.(toml|json|ya?ml|env)|service[-_]?account[^/]*\.json|[^/]*\.tfstate(\.backup)?|id_(rsa|dsa|ecdsa|ed25519)(\.(?!pub$)[^/]*)?|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$|~[0-9]|(?<!^[a-z]):'}
+    when: {path: &secret '(\.env(rc)?([._~-](?!example$)[^/]*)?$)|(^|/)(\.ssh|\.aws)(/|$)|(^|/)(\.git/config|\.npmrc|\.netrc|\.pypirc|\.git-credentials|\.kube/config|\.docker/config\.json|secrets?\.(toml|json|ya?ml|env)|service[-_]?account[^/]*\.json|[^/]*\.tfstate(\.backup)?|id_(rsa|dsa|ecdsa|ed25519)(\.(?!pub$)[^/]*)?|credentials[^/]*\.(json|ya?ml|ini)|[^/]*\.(pem|key))$|~[0-9]|(?<!^[a-z]):'}
     effect: deny
     reason: secrets file or disguised name
   - tool: read_multiple_files
