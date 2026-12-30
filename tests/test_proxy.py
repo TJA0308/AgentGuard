@@ -1,8 +1,13 @@
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 from agentguard.audit import AuditLog
 from agentguard.policy import Decision
 from agentguard.proxy import check
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def call(effect, tmp_path, msg_id=1):
@@ -45,3 +50,19 @@ def test_duplicate_keys_cannot_smuggle_a_method(tmp_path):
     line = b'{"id":1,"method":"tools/call","method":"ping"}'
     to_server, _ = check(line, [], AuditLog(tmp_path / "a"))
     assert to_server.count(b'"method"') == 1
+
+
+def test_deeply_nested_input_is_refused(tmp_path):
+    to_server, to_client = check(b"[" * 200_000, [], AuditLog(tmp_path / "a"))
+    assert to_server is None and json.loads(to_client)["error"]["code"] == -32700
+
+
+def test_unwritable_log_still_answers_and_blocks(tmp_path):
+    command = [sys.executable, "-m", "agentguard.proxy", "--policy", "policy.yaml"]
+    command += ["--log", str(tmp_path), "--", sys.executable, "demo/server.py"]  # a folder, not a file
+    call = {"jsonrpc": "2.0", "id": 7, "method": "tools/call"}
+    call["params"] = {"name": "run_shell", "arguments": {"command": "ls"}}
+    done = subprocess.run(command, input=(json.dumps(call) + "\n").encode(), capture_output=True, cwd=ROOT,
+                          timeout=30)
+    reply = json.loads(done.stdout)
+    assert reply["id"] == 7 and reply["error"]["code"] == -32603

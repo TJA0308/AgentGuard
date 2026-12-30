@@ -19,6 +19,14 @@ def create_app(store: Store) -> FastAPI:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
     token = secrets.token_urlsafe()
 
+    @app.middleware("http")
+    async def no_framing(request, call_next):
+        # Another website could otherwise lay this page under its own and steal a click on Approve.
+        response = await call_next(request)
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+        return response
+
     def describe(tool: str, arguments: str) -> str:
         # tool and arguments come from the agent, so they are escaped
         return f"<b>{html.escape(tool)}</b> <code>{html.escape(arguments)}</code>"

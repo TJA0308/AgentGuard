@@ -89,6 +89,12 @@ def test_page_escapes_input_and_requires_token(tmp_path):
     assert client.get("/", headers={"host": "evil.example"}).status_code == 400
 
 
+def test_page_cannot_be_framed(tmp_path):
+    headers = TestClient(create_app(Store(tmp_path / "a.db"))).get("/").headers
+    assert headers["x-frame-options"] == "DENY"
+    assert headers["content-security-policy"] == "frame-ancestors 'none'"
+
+
 def test_end_to_end_approval(tmp_path):
     db = tmp_path / "a.db"
     command = [sys.executable, "-m", "agentguard.proxy", "--policy", "policy.yaml", "--approvals", str(db)]

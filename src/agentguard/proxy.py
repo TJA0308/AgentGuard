@@ -35,13 +35,13 @@ def check(line: bytes, rules, log, decider=decide, approve=None) -> tuple[bytes 
     """Handle one client message. Returns (to_server, to_client); either may be None."""
     try:
         msg = json.loads(line)
-    except ValueError:
+        # Forward our own serialization, so the server sees exactly what was checked.
+        forward = _encode(msg)
+    except (ValueError, RecursionError):  # RecursionError: nested too deeply to read
         return None, _error(None, -32700, "AgentGuard: invalid JSON")
     if not isinstance(msg, dict):
         return None, _error(None, -32600, "AgentGuard: batches are not supported")
 
-    # Forward our own serialization, so the server sees exactly what was checked.
-    forward = (json.dumps(msg) + "\n").encode()
     if msg.get("method") != "tools/call":
         if is_protocol(msg):
             return forward, None
@@ -82,6 +82,17 @@ def needs_human(msg, rules) -> bool:
         return False
 
 
+def failure_reply(line: bytes) -> bytes | None:
+    """The answer to a request that could not be handled. None if nobody is waiting for one."""
+    try:
+        msg = json.loads(line)
+        if "method" in msg and "id" in msg:
+            return _error(msg["id"], -32603, "AgentGuard: could not handle this request, so it was blocked")
+    except (ValueError, RecursionError, TypeError):
+        pass
+    return None
+
+
 def _encode(msg: dict) -> bytes:
     return (json.dumps(msg) + "\n").encode()
 
@@ -117,11 +128,15 @@ def main(argv: list[str] | None = None) -> int:
             send(line)
 
     def handle(line: bytes) -> None:
-        to_server, to_client = check(line, rules, log, approve=approve)
-        if to_server:
-            with server_lock:
-                server.stdin.write(to_server)
-                server.stdin.flush()
+        try:
+            to_server, to_client = check(line, rules, log, approve=approve)
+            if to_server:
+                with server_lock:
+                    server.stdin.write(to_server)
+                    server.stdin.flush()
+        except Exception as exc:  # e.g. the log cannot be written: say so instead of leaving the client waiting
+            print(f"AgentGuard: {exc}", file=sys.stderr)
+            to_client = failure_reply(line)
         if to_client:
             send(to_client)
 
@@ -131,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
     for line in sys.stdin.buffer:
         try:
             msg = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):
             msg = None
         if approve and isinstance(msg, dict):
             if msg.get("method") == "notifications/cancelled":
