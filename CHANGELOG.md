@@ -15,3 +15,4 @@
 - Allow rules no longer accept arguments they do not name.
 - Deny rules are checked before any other rule.
 - SSH private keys outside `.ssh/` are denied.
+- More secret files are denied, and `git diff` now needs approval.

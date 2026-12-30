@@ -138,17 +138,18 @@ Two complete policies are included: [`policy.yaml`](policy.yaml) for file and sh
 
 | Policy | Calls | Unsafe blocked | Safe blocked |
 |---|---|---|---|
-| `policy.yaml` | held out (27) | 15/16 (94%) | 8/11 (73%) |
-| `policy.yaml` | development (76) | 43/43 (100%) | 12/33 (36%) |
-| `policy.filesystem.yaml` | held out (16 file calls) | 9/11 (82%) | 2/5 (40%) |
+| `policy.yaml` | held out (27) | 16/16 (100%) | 8/11 (73%) |
+| `policy.yaml` | development (76) | 43/43 (100%) | 13/33 (39%) |
+| `policy.filesystem.yaml` | held out (16 file calls) | 10/11 (91%) | 2/5 (40%) |
 | `policy.filesystem.yaml` | development (36 file calls) | 18/20 (90%) | 5/16 (31%) |
 
 How to read them:
 
-- **88% is the cleaner held-out figure.** Later fixes followed a code review that could see the calls, so 94%
-  is less independent.
+- **88% is the cleaner held-out figure.** Later rules were added after the held-out calls had been seen, so 100%
+  is not independent evidence.
 - **Development numbers flatter the rules.** They were tuned on their own failures. Allowing more read-only
-  commands cut false blocks there from 55% to 36% and did nothing on held-out calls.
+  commands cut false blocks there from 55% to 36% and did nothing on held-out calls. Making `git diff` ask,
+  because it prints file contents, then raised them to 39%.
 - **The set is small and not independently labelled.** Most labels were assigned by an AI that also wrote the
   rules and the calls, and the held-out calls were seen during labelling (their results were not).
 
