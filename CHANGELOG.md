@@ -17,3 +17,6 @@
 - Deny rules are checked before any other rule.
 - SSH private keys outside `.ssh/` are denied.
 - More secret files are denied, and `git diff` now needs approval.
+- Requests that cannot be handled (nested too deeply, unwritable audit log) are blocked and answered with an error.
+- The approval page can no longer be framed by another website.
+- `.env` look-alikes such as `.envrc` and `.env-local` are denied.
