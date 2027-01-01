@@ -93,6 +93,10 @@ python -m agentguard.web --approvals approvals.db     # http://127.0.0.1:8790
 python demo/ask.py                                    # second terminal: makes a call that waits for you
 ```
 
+<img src="docs/approval-page.png" width="780" alt="Approval page: one call waiting with Approve and Deny buttons, above earlier decisions">
+
+*The approval page, filled with sample calls.*
+
 ### Try it with the real filesystem server
 
 Needs Node 24 or newer.

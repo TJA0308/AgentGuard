@@ -33,7 +33,8 @@ Milestones 1 to 4 make a presentable project. 5 to 7 make it stronger.
   call 1 was labelled that way. Calls 2 to 11 were AI suggestions the author approved, and calls 12 to 103
   were assigned by the AI at the author's request. Independent labels are still needed.
 - The `baseline` git tag is the version before any fix for argument safety.
-- A held-out part of the set is not looked at while fixing rules, so the final numbers are not just tuned.
+- The first fixes were written without looking at results on a held-out part of the set. Those calls had been
+  seen during labelling, and later rules were added after that, so newer held-out figures are not independent.
 
 ## Decisions so far
 - **Default deny.** A tool nobody wrote a rule for is blocked.
